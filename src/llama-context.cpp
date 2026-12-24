@@ -229,7 +229,7 @@ llama_context::llama_context(
     // +1: id n_layer() taps the output of the last layer ("input" of the head)
     cparams.embeddings_layer_inp.resize(hparams.n_layer() + 1, false);
     cparams.embeddings_layer_inp_dev  = false;
-    cparams.embeddings_layer_inp_attn = false;
+    cparams.embeddings_layer_inp_attn = -1;
     cparams.embeddings_nextn_dev      = false;
     cparams.ctx_state_src             = nullptr;
     embd_layer_inp.resize(hparams.n_layer() + 1);
@@ -1783,11 +1783,12 @@ bool llama_context::set_embeddings_layer_inp_attn(bool value) {
         return false;
     }
 
-    if (cparams.embeddings_layer_inp_attn != value) {
+    const int8_t next = value ? 1 : 0;
+    if (cparams.embeddings_layer_inp_attn != next) {
         sched_need_reserve = true;
     }
 
-    cparams.embeddings_layer_inp_attn = value;
+    cparams.embeddings_layer_inp_attn = next;
 
     return true;
 }

@@ -1138,16 +1138,18 @@ protected:
             llama_set_embeddings_layer_inp(ctx_tgt, (uint32_t) target_layer_ids[k], true);
         }
 
-        // the hidden state the draft was trained on: the layer input (default) or the attention input
+        // the hidden state the draft was trained on: explicit metadata overrides the legacy auto fallback
         {
             char tap[32] = {};
-            if (llama_model_meta_val_str(model_dft, "dflash.target_feature_tap", tap, sizeof(tap)) >= 0 &&
-                std::strcmp(tap, "layer_input") != 0) {
-                if (std::strcmp(tap, "attn_input") != 0) {
+            if (llama_model_meta_val_str(model_dft, "dflash.target_feature_tap", tap, sizeof(tap)) >= 0) {
+                if (std::strcmp(tap, "layer_input") == 0) {
+                    llama_set_embeddings_layer_inp_attn(ctx_tgt, false);
+                } else if (std::strcmp(tap, "attn_input") == 0) {
+                    if (!llama_set_embeddings_layer_inp_attn(ctx_tgt, true)) {
+                        throw std::runtime_error("DFlash: the draft reads the attention input, which this target does not expose");
+                    }
+                } else {
                     throw std::runtime_error(std::string("DFlash: unknown target_feature_tap: ") + tap);
-                }
-                if (!llama_set_embeddings_layer_inp_attn(ctx_tgt, true)) {
-                    throw std::runtime_error("DFlash: the draft reads the attention input, which this target does not expose");
                 }
             }
         }
